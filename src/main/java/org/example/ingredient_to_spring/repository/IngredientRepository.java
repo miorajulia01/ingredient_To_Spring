@@ -22,29 +22,41 @@ public class IngredientRepository {
 
     public List<IngredientEntity> findAllIngredient() {
         String sql = "select id, name, price, category from ingredient order by id";
-        return jdbcTemplate.query(sql, new BeanPropertyRowMapper<>(IngredientEntity.class));
+        // Utilisation d'un RowMapper manuel pour gérer l'Enum Category
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            IngredientEntity ing = new IngredientEntity();
+            ing.setId(rs.getInt("id"));
+            ing.setName(rs.getString("name"));
+            ing.setPrice(rs.getDouble("price"));
+            ing.setCategory(CategoryEntity.valueOf(rs.getString("category")));
+            return ing;
+        });
     }
 
     public IngredientEntity findById(Integer id) {
         String sql = "select id, name, price, category from ingredient where id = ?";
         try {
-            IngredientEntity ing = jdbcTemplate.queryForObject(sql, new BeanPropertyRowMapper<>(IngredientEntity.class), id);
-            return ing;
+            return jdbcTemplate.queryForObject(sql, (rs, rowNum) -> {
+                IngredientEntity ing = new IngredientEntity();
+                ing.setId(rs.getInt("id"));
+                ing.setName(rs.getString("name"));
+                ing.setPrice(rs.getDouble("price"));
+                ing.setCategory(CategoryEntity.valueOf(rs.getString("category")));
+                return ing;
+            }, id);
         } catch (DataAccessException e) {
-            throw new RuntimeException("Erreur lors de la recherche du plat id = " +  id  + ": " + e.getMessage());
-        }
+            throw new RuntimeException("Ingredient.id=" + id + " is not found");        }
     }
 
     // 2.c : Calcul du stock à un instant T
     public StockValueEntity getStockValueAt(Integer ingredientId, Instant at) {
         String sql = """
-        SELECT SUM(CASE WHEN type = 'OUT' THEN -quantity ELSE quantity END) as total, unit
-        FROM stock_movement
-        WHERE id_ingredient = ? AND creation_datetime <= ?
-        GROUP BY unit
-    """;
+            SELECT SUM(CASE WHEN type = 'OUT' THEN -quantity ELSE quantity END) as total, unit
+            FROM stock_movement
+            WHERE id_ingredient = ? AND creation_datetime <= ?
+            GROUP BY unit
+        """;
         try {
-            // On convertit l'Instant en Timestamp pour JDBC
             return jdbcTemplate.queryForObject(sql, (rs, rowNum) -> {
                 return new StockValueEntity(
                         rs.getDouble("total"),
