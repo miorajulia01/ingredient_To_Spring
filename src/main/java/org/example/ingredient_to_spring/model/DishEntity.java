@@ -1,11 +1,15 @@
 package org.example.ingredient_to_spring.model;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class DishEntity {
     private Integer id;
     private String name;
