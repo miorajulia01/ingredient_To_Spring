@@ -29,8 +29,8 @@ public class DishService {
 
     @Transactional
     public DishEntity updateIngredients(Integer id, List<DishIngredientEntity> ingredients) {
-        getById(id); // Vérifie que le plat existe
+        getById(id);
         dishRepository.updateDishIngredients(id, ingredients);
-        return dishRepository.findById(id); // Retourne le plat mis à jour
+        return dishRepository.findById(id);
     }
 }

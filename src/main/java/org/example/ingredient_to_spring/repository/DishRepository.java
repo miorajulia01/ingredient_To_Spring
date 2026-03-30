@@ -2,6 +2,7 @@ package org.example.ingredient_to_spring.repository;
 
 import lombok.RequiredArgsConstructor;
 import org.example.ingredient_to_spring.model.*;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,39 +28,48 @@ public class DishRepository {
 
     public DishEntity findById(Integer id) {
         String sqlDish = "SELECT * FROM dish WHERE id = ?";
-        DishEntity dish = jdbcTemplate.queryForObject(sqlDish, (rs, rowNum) -> {
-            DishEntity d = new DishEntity();
-            d.setId(rs.getInt("id"));
-            d.setName(rs.getString("name"));
-            d.setSellingPrice(rs.getDouble("price"));
-            d.setDishType(DishTypeEnumEntity.valueOf(rs.getString("dish_type")));
-            return d;
-        }, id);
 
-        String sqlIngredients = """
-                    SELECT di.quantity_required, di.unit, i.id, i.name, i.price, i.category 
-                    FROM dish_ingredient di
-                    JOIN ingredient i ON di.id_ingredient = i.id
-                    WHERE di.id_dish = ?
-                """;
+        try {
+            // Étape 1 : Récupérer le plat
+            DishEntity dish = jdbcTemplate.queryForObject(sqlDish, (rs, rowNum) -> {
+                DishEntity d = new DishEntity();
+                d.setId(rs.getInt("id"));
+                d.setName(rs.getString("name"));
+                d.setSellingPrice(rs.getDouble("price"));
+                d.setDishType(DishTypeEnumEntity.valueOf(rs.getString("dish_type")));
+                return d;
+            }, id);
 
-        List<DishIngredientEntity> ingredients = jdbcTemplate.query(sqlIngredients, (rs, rowNum) -> {
-            DishIngredientEntity di = new DishIngredientEntity();
-            di.setQuantityRequired(rs.getDouble("quantity_required"));
-            di.setUnit(UnitTypeEntity.valueOf(rs.getString("unit")));
+            // Étape 2 : Récupérer les ingrédients associés
+            String sqlIngredients = """
+                SELECT di.quantity_required, di.unit, i.id, i.name, i.price, i.category 
+                FROM dish_ingredient di
+                JOIN ingredient i ON di.id_ingredient = i.id
+                WHERE di.id_dish = ?
+            """;
 
-            IngredientEntity ing = new IngredientEntity();
-            ing.setId(rs.getInt("id"));
-            ing.setName(rs.getString("name"));
-            ing.setPrice(rs.getDouble("price"));
-            ing.setCategory(CategoryEntity.valueOf(rs.getString("category")));
+            List<DishIngredientEntity> ingredients = jdbcTemplate.query(sqlIngredients, (rs, rowNum) -> {
+                DishIngredientEntity di = new DishIngredientEntity();
+                di.setQuantityRequired(rs.getDouble("quantity_required"));
+                di.setUnit(UnitTypeEntity.valueOf(rs.getString("unit")));
 
-            di.setIngredient(ing);
-            return di;
-        }, id);
+                IngredientEntity ing = new IngredientEntity();
+                ing.setId(rs.getInt("id"));
+                ing.setName(rs.getString("name"));
+                ing.setPrice(rs.getDouble("price"));
+                ing.setCategory(CategoryEntity.valueOf(rs.getString("category")));
 
-        dish.setDishIngredients(ingredients);
-        return dish;
+                di.setIngredient(ing);
+                return di;
+            }, id);
+
+            dish.setDishIngredients(ingredients);
+            return dish;
+
+        } catch (EmptyResultDataAccessException e) {
+            // Si l'ID n'existe pas, on renvoie null proprement
+            return null;
+        }
     }
 
     @Transactional
@@ -68,7 +78,12 @@ public class DishRepository {
         if (ingredients != null) {
             String sql = "INSERT INTO dish_ingredient (id_dish, id_ingredient, quantity_required, unit) VALUES (?, ?, ?, ?::unit_type)";
             for (DishIngredientEntity di : ingredients) {
-                jdbcTemplate.update(sql, dishId, di.getIngredient().getId(), di.getQuantityRequired(), di.getUnit().name());
+                jdbcTemplate.update(sql,
+                        dishId,
+                        di.getIngredient().getId(),
+                        di.getQuantityRequired(),
+                        di.getUnit().name()
+                );
             }
         }
     }

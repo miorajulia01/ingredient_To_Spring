@@ -4,47 +4,52 @@ import lombok.RequiredArgsConstructor;
 import org.example.ingredient_to_spring.model.IngredientEntity;
 import org.example.ingredient_to_spring.model.StockValueEntity;
 import org.example.ingredient_to_spring.model.UnitTypeEntity;
-import org.example.ingredient_to_spring.repository.IngredientRepository;
+import org.example.ingredient_to_spring.service.IngredientService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
+@RequestMapping("/ingredients")
 public class IngredientController {
 
-    private final IngredientRepository ingredientRepository;
+    private final IngredientService ingredientService;
 
-    @GetMapping("/ingredients")
-    public List<IngredientEntity> getAllIngredient() {
-        return ingredientRepository.findAllIngredient();
+    @GetMapping
+    public List<IngredientEntity> getAll() {
+        return ingredientService.getAll();
     }
 
-    @GetMapping("/ingredients/{id}")
-    public ResponseEntity<?> getIngredientById(@PathVariable Integer id) {
-        IngredientEntity ing = ingredientRepository.findById(id);
-        if (ing == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Ingredient.id=" + id + " is not found");
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getById(@PathVariable Integer id) {
+        try {
+            return ResponseEntity.ok(ingredientService.getById(id));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Ingredient.id=" + id + " is not found");
         }
-        return ResponseEntity.ok(ing);
     }
 
-    @GetMapping("/ingredients/{id}/stock")
-    public ResponseEntity<?> getStock(@PathVariable Integer id, @RequestParam(required = false) Instant at, @RequestParam(required = false) UnitTypeEntity unit) {
+    @GetMapping("/{id}/stock")
+    public ResponseEntity<?> getStock(
+            @PathVariable Integer id,
+            @RequestParam(required = false) Instant at,
+            @RequestParam(required = false) UnitTypeEntity unit) {
+
         if (at == null || unit == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Either mandatory query parameter `at` or `unit` is not provided.");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Either mandatory query parameter `at` or `unit` is not provided.");
         }
 
-        IngredientEntity ingredient = ingredientRepository.findById(id);
-        if (ingredient == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Ingredient.id=" + id + " is not found");
+        try {
+            return ResponseEntity.ok(ingredientService.getStockValueAt(id, at));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Ingredient.id=" + id + " is not found");
         }
-
-        Double quantity = ingredientRepository.getRemainingStock(id, at, unit);
-        return ResponseEntity.ok(Map.of("quantity", quantity, "unit", unit));
     }
 }

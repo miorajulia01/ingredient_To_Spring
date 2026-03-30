@@ -26,12 +26,11 @@ public class IngredientService {
         if (ingredient == null) {
             throw new IngredientsException("Ingredient.id=" + id + " is not found");
         }
-
         return ingredient;
     }
 
     public StockValueEntity getStockValueAt(Integer id, Instant at) {
-        getById(id);   // Vérifie que l'ingrédient existe (lance l'exception si non trouvé)
+        getById(id);
         return ingredientRepository.getStockValueAt(id, at);
     }
 }
