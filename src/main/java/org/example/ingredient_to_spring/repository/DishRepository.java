@@ -13,7 +13,6 @@ import java.util.List;
 public class DishRepository {
     private final JdbcTemplate jdbcTemplate;
 
-    // 2.d : Liste des plats
     public List<DishEntity> findAll() {
         String sql = "SELECT id, name, price, dish_type FROM dish ORDER BY id";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
@@ -26,7 +25,6 @@ public class DishRepository {
         });
     }
 
-    // NOUVEAU : Voir un plat avec ses ingrédients (Le "GET by ID")
     public DishEntity findById(Integer id) {
         String sqlDish = "SELECT * FROM dish WHERE id = ?";
         DishEntity dish = jdbcTemplate.queryForObject(sqlDish, (rs, rowNum) -> {
@@ -39,11 +37,11 @@ public class DishRepository {
         }, id);
 
         String sqlIngredients = """
-            SELECT di.quantity_required, di.unit, i.id, i.name, i.price, i.category 
-            FROM dish_ingredient di
-            JOIN ingredient i ON di.id_ingredient = i.id
-            WHERE di.id_dish = ?
-        """;
+                    SELECT di.quantity_required, di.unit, i.id, i.name, i.price, i.category 
+                    FROM dish_ingredient di
+                    JOIN ingredient i ON di.id_ingredient = i.id
+                    WHERE di.id_dish = ?
+                """;
 
         List<DishIngredientEntity> ingredients = jdbcTemplate.query(sqlIngredients, (rs, rowNum) -> {
             DishIngredientEntity di = new DishIngredientEntity();
@@ -64,7 +62,6 @@ public class DishRepository {
         return dish;
     }
 
-    // 2.e : Associer/Dissocier (Update relation)
     @Transactional
     public void updateDishIngredients(Integer dishId, List<DishIngredientEntity> ingredients) {
         jdbcTemplate.update("DELETE FROM dish_ingredient WHERE id_dish = ?", dishId);

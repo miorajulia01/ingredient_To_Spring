@@ -27,39 +27,24 @@ public class IngredientController {
     @GetMapping("/ingredients/{id}")
     public ResponseEntity<?> getIngredientById(@PathVariable Integer id) {
         IngredientEntity ing = ingredientRepository.findById(id);
-
         if (ing == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Ingredient.id=" + id + " is not found");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Ingredient.id=" + id + " is not found");
         }
         return ResponseEntity.ok(ing);
     }
 
     @GetMapping("/ingredients/{id}/stock")
-    public ResponseEntity<?> getStock(
-            @PathVariable Integer id,
-            @RequestParam(required = false) Instant at,      // obligatoire
-            @RequestParam(required = false) UnitTypeEntity unit) {   // obligatoire
-
-        // Vérification des paramètres (400)
+    public ResponseEntity<?> getStock(@PathVariable Integer id, @RequestParam(required = false) Instant at, @RequestParam(required = false) UnitTypeEntity unit) {
         if (at == null || unit == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Either mandatory query parameter `at` or `unit` is not provided.");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Either mandatory query parameter `at` or `unit` is not provided.");
         }
 
-        // Vérification si l'ingrédient existe
         IngredientEntity ingredient = ingredientRepository.findById(id);
         if (ingredient == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Ingredient.id=" + id + " is not found");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Ingredient.id=" + id + " is not found");
         }
 
-        // Calcul du stock restant
         Double quantity = ingredientRepository.getRemainingStock(id, at, unit);
-
-        return ResponseEntity.ok(Map.of(
-                "quantity", quantity,
-                "unit", unit
-        ));
+        return ResponseEntity.ok(Map.of("quantity", quantity, "unit", unit));
     }
 }

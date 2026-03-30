@@ -6,7 +6,6 @@ import lombok.Data;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import org.example.ingredient_to_spring.model.StockMovementEntity;
 
 @Data
 public class IngredientEntity {

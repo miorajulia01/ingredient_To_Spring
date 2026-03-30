@@ -22,7 +22,6 @@ public class DishEntity {
         if (dishIngredients == null || dishIngredients.isEmpty()) {
             return totalCost;
         }
-
         for(DishIngredientEntity di : dishIngredients){
             IngredientEntity ingredient = di.getIngredient();
             if (ingredient != null && ingredient.getPrice() != null || di.getQuantityRequired() != null) {

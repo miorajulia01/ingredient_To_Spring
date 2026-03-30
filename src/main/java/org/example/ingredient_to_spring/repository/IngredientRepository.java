@@ -14,17 +14,14 @@ import java.util.List;
 
 @Repository
 public class IngredientRepository {
-
     private final JdbcTemplate jdbcTemplate;
 
     public IngredientRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    // GET /ingredients
     public List<IngredientEntity> findAllIngredient() {
         String sql = "SELECT id, name, price, category FROM ingredient ORDER BY id";
-
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             IngredientEntity ing = new IngredientEntity();
             ing.setId(rs.getInt("id"));
@@ -35,10 +32,8 @@ public class IngredientRepository {
         });
     }
 
-    // GET /ingredients/{id}
     public IngredientEntity findById(Integer id) {
         String sql = "SELECT id, name, price, category FROM ingredient WHERE id = ?";
-
         try {
             return jdbcTemplate.queryForObject(sql, (rs, rowNum) -> {
                 IngredientEntity ing = new IngredientEntity();
@@ -49,19 +44,17 @@ public class IngredientRepository {
                 return ing;
             }, id);
         } catch (DataAccessException e) {
-            return null;   // On retourne null pour gérer le 404 dans le Controller
+            return null;
         }
     }
 
-    // GET /ingredients/{id}/stock?at=...&unit=...
     public Double getRemainingStock(Integer ingredientId, Instant at, UnitTypeEntity unit) {
         String sql = """
-            SELECT SUM(CASE WHEN type = 'OUT' THEN -quantity ELSE quantity END) as total
-            FROM stock_movement 
-            WHERE id_ingredient = ? 
-              AND creation_datetime <= ?
-            """;
-
+                SELECT SUM(CASE WHEN type = 'OUT' THEN -quantity ELSE quantity END) as total
+                FROM stock_movement 
+                WHERE id_ingredient = ? 
+                  AND creation_datetime <= ?
+                """;
         try {
             Double total = jdbcTemplate.queryForObject(sql, Double.class, ingredientId, Timestamp.from(at));
             return (total != null) ? total : 0.0;
@@ -70,16 +63,14 @@ public class IngredientRepository {
         }
     }
 
-    // Méthode métier (peut être utilisée ailleurs)
     public StockValueEntity getStockValueAt(Integer ingredientId, Instant at) {
         String sql = """
-            SELECT SUM(CASE WHEN type = 'OUT' THEN -quantity ELSE quantity END) as total,
-                   unit
-            FROM stock_movement 
-            WHERE id_ingredient = ? AND creation_datetime <= ?
-            GROUP BY unit
-            """;
-
+                SELECT SUM(CASE WHEN type = 'OUT' THEN -quantity ELSE quantity END) as total,
+                       unit
+                FROM stock_movement 
+                WHERE id_ingredient = ? AND creation_datetime <= ?
+                GROUP BY unit
+                """;
         try {
             return jdbcTemplate.queryForObject(sql, (rs, rowNum) ->
                     new StockValueEntity(
